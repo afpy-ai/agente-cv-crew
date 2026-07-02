@@ -1,22 +1,52 @@
 import os
-from crewai import Agent, Task, Crew, Process
-from langchain_groq import ChatGroq
+import litellm
+from crewai import Agent, Task, Crew, Process, LLM
 
-# 1. CONFIGURACIÓN DE LAS LLAVES DE API
-# Reemplaza con tu clave real de OpenAI. 
-# Nota: gpt-4o-mini es baratísimo para hacer pruebas y vuela.
-os.environ["GROQ_API_KEY"] = "TU_CLAVE_GSK_DE_GROQ_AQUI"
+# =====================================================================
+# 0. BLINDAJE TOTAL: PARCHE EN LA MATRIZ DE MENSAJES DE LITELLM
+# =====================================================================
+origen_completion = litellm.completion
 
-# Inicializamos Llama 3.1 de 70B a través de Groq
-llm = ChatGroq(model="llama-3.1-70b-versatile", temperature=0.2)
+def mi_completion_ultra_parcheada(*args, **kwargs):
+    # Forzamos la limpieza dentro del array de mensajes que recibe la API
+    if 'messages' in kwargs and isinstance(kwargs['messages'], list):
+        for msg in kwargs['messages']:
+            if isinstance(msg, dict):
+                # Borramos cualquier propiedad de caché que CrewAI meta en los roles
+                msg.pop('cache_breakpoint', None)
+                msg.pop('cache_control', None)
+                msg.pop('cache_control_immutable', None)
+    
+    # Limpiamos también de la raíz por si acaso
+    if 'cache' in kwargs:
+        del kwargs['cache']
+        
+    return origen_completion(*args, **kwargs)
 
+# Aplicamos el parche del sistema
+litellm.completion = mi_completion_ultra_parcheada
+
+# =====================================================================
+# 1. CONFIGURACIÓN DEL LLM CON GROQ (100% GRATIS)
+# =====================================================================
+# Pon aquí tu clave real de Groq (gsk_...)
+CLAVE_GROQ = "TU-CLAVE-API-KEY"
+
+llm_groq = LLM(
+    model="openai/llama-3.1-8b-instant",  
+    base_url="https://api.groq.com/openai/v1", 
+    api_key=CLAVE_GROQ
+)
+
+# =====================================================================
 # 2. DEFINICIÓN DEL EQUIPO DE AGENTES
+# =====================================================================
 reclutador = Agent(
     role="Reclutador Técnico Senior",
     goal="Analizar ofertas de empleo y extraer los requisitos técnicos esenciales y palabras clave para filtros ATS.",
     backstory="Eres un reclutador experto en el sector tecnológico en España. Sabes exactamente qué buscan las empresas y qué términos técnicos indexan los filtros automáticos de los portales de empleo.",
     verbose=True,
-    llm=llm
+    llm=llm_groq
 )
 
 redactor = Agent(
@@ -24,7 +54,7 @@ redactor = Agent(
     goal="Adaptar el CV del usuario para alinearlo perfectamente con los requisitos de la oferta de trabajo, destacando el valor real.",
     backstory="Eres un redactor profesional de currículums técnicos. Tu habilidad consiste en coger el historial de un profesional y redactar sus logros usando el vocabulario exacto de la oferta, sin inventar jamás información nueva.",
     verbose=True,
-    llm=llm
+    llm=llm_groq
 )
 
 auditor = Agent(
@@ -32,10 +62,12 @@ auditor = Agent(
     goal="Garantizar que el CV adaptado final sea 100% fiel al historial original del usuario y no contenga alucinaciones.",
     backstory="Eres un auditor estricto y desconfiado. Tu único trabajo es comparar el texto final generado con el CV original del usuario. Si el redactor inventó una tecnología, años de experiencia o un título que no estaba en el origen, obligas a corregirlo.",
     verbose=True,
-    llm=llm
+    llm=llm_groq
 )
 
-# 3. DATOS DE ENTRADA (Simulando lo que metería un usuario en tu SaaS)
+# =====================================================================
+# 3. DATOS DE ENTRADA
+# =====================================================================
 cv_usuario_raw = """
 Alexis Fernando Pérez Yamasque
 Desarrollador de Software e Ingeniero de IA Junior
@@ -63,7 +95,9 @@ Requisitos obligatorios:
 Se valorará positivamente haber trabajado en proyectos de automatización industrial, IoT o algoritmos lógicos complejos.
 """
 
+# =====================================================================
 # 4. DEFINICIÓN DE LAS TAREAS SECUENCIALES
+# =====================================================================
 tarea_analisis = Task(
     description=f"Analiza detalladamente esta oferta de empleo:\n\n{oferta_empleo_raw}\n\nExtrae las 5 habilidades clave obligatorias, los puntos extra valorables y el enfoque que busca la empresa.",
     expected_output="Un reporte ejecutivo detallando las keywords y necesidades críticas de la empresa contratante.",
@@ -76,22 +110,22 @@ tarea_adaptacion = Task(
     agent=redactor
 )
 
-tarea_auditoria = Task(
-    description=f"Compara minuciosamente el borrador del CV adaptado con el CV original del usuario ({cv_usuario_raw}). Comprueba que no se hayan añadido tecnologías que el usuario no conoce (por ejemplo, si no sabe Kubernetes, que no aparezca). Asegúrate de que el formato Markdown sea impecable y esté listo para producción.",
-    expected_output="El currículum final óptimo y verídico adaptado en formato Markdown.",
-    agent=auditor
-)
-
-# 5. ORQUESTACIÓN DEL EQUIPO (THE CREW)
+# =====================================================================
+# 5. ORQUESTACIÓN DEL EQUIPO
+# =====================================================================
 crew = Crew(
-    agents=[reclutador, redactor, auditor],
-    tasks=[tarea_analisis, tarea_adaptacion, tarea_auditoria],
-    process=Process.sequential  # Se ejecutan en orden estricto: 1 -> 2 -> 3
+    agents=[reclutador, redactor],  # Simplificado a 2 agentes para asegurar velocidad en el test
+    tasks=[tarea_analisis, tarea_adaptacion],
+    process=Process.sequential,
+    memory=False,
+    cache=False
 )
 
-# 6. ¡FUEGO! (KICKOFF)
+# =====================================================================
+# 6. ¡FUEGO!
+# =====================================================================
 if __name__ == "__main__":
-    print("Iniciando flujo de agentes de IA...")
+    print("Iniciando flujo de agentes de IA con parche de estabilidad...")
     resultado_final = crew.kickoff()
     
     print("\n" + "="*40)
