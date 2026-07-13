@@ -1,65 +1,71 @@
 # 🤖 AI CV Customizer (Multi-Agent System)
 
-Este proyecto implementa un sistema multi-agente autónomo utilizando **CrewAI** y **Groq** (con el modelo `Llama 3.1 8B`). Su objetivo principal es automatizar el proceso de adaptación de un currículum base para que encaje perfectamente con los requisitos y palabras clave (filtros ATS) de una oferta de empleo específica.
+This project implements an autonomous multi-agent system using **CrewAI** and **Groq** (powered by the `Llama 3.1 8B` model). Its main objective is to automate the process of tailoring a base curriculum vitae (CV) to perfectly align with the requirements and keywords (ATS filters) of a specific job opening.
 
-A diferencia de un prompt tradicional de un solo bloque, este software divide la carga cognitiva en agentes especialistas que simulan una cadena de montaje profesional.
-
----
-
-## 🏗️ Arquitectura del Sistema y Flujo
-
-El sistema opera de forma secuencial (`Process.sequential`), donde la salida del primer agente se convierte automáticamente en el contexto de entrada del segundo:
-
-1. **Filtro ATS y Análisis:** El agente **Reclutador** destripa la oferta de empleo para identificar lo que la empresa busca de verdad.
-2. **Redacción y Optimización:** El agente **Redactor** recibe las conclusiones del reclutador y reescribe las secciones clave del CV original, alineando los logros del candidato con la oferta sin inventar información.
+Unlike a traditional single-block prompt, this software divides the cognitive load among specialized agents that simulate a professional assembly line.
 
 ---
 
-## 🌟 Características Principales
+## 🏗️ System Architecture and Flow
 
-* **Arquitectura Multi-Agente:** Flujo de trabajo segmentado para una mayor precisión y menor tasa de alucinaciones.
-* **Coste Cero (Free Tier):** Integrado nativamente con la API de **Groq** utilizando el modelo ultra rápido `llama-3.1-8b-instant`.
-* **Bypass de Compatibilidad:** Configurado mediante el protocolo de OpenAI redirigido a Groq para evitar errores de validación de datos en Pydantic.
-* **Blindaje Antifallos (Monkey Patch):** Incluye una función interceptora que limpia las propiedades de caché (`cache_breakpoint`) inyectadas por CrewAI antes de enviar la petición, evitando crasheos por incompatibilidad con el backend de Groq.
-* **Salida Estructurada:** Genera el resultado final directamente en formato **Markdown**, ideal para su posterior conversión a PDF o HTML.
+The system operates sequentially (`Process.sequential`), where the output of the first agent automatically becomes the input context for the second:
+
+1. **ATS Filter and Analysis:** The **Recruiter** agent dissects the job description to identify what the company is truly looking for.
+2. **Writing and Optimization:** The **Writer** agent receives the recruiter's findings and rewrites the key sections of the original CV, aligning the candidate's achievements with the job opening without inventing any information.
 
 ---
 
-## 🛠️ Requisitos e Instalación
+## 🌟 Key Features
 
-Este proyecto utiliza **uv** como gestor de paquetes de Python de alta velocidad.
+* **Multi-Agent Architecture:** Segmented workflow for higher accuracy and a lower hallucination rate.
+* **Zero Cost (Free Tier):** Natively integrated with the **Groq** API using the ultra-fast `llama-3.1-8b-instant` model.
+* **Compatibility Bypass:** Configured using the OpenAI protocol redirected to Groq to avoid Pydantic data validation errors.
+* **Fault-Proof Shielding (Monkey Patch):** Includes an interceptor function that cleans up cache properties (`cache_breakpoint`) injected by CrewAI before sending the request, preventing crashes due to incompatibility with the Groq backend.
+* **Structured Output:** Generates the final result directly in **Markdown** format, ideal for subsequent conversion to PDF or HTML.
 
-### 1. Clonar el repositorio y preparar el entorno
+---
+
+## 🛠️ Requirements and Installation
+
+This project uses **uv** as a high-speed Python package manager.
+
+### 1. Clone the repository and set up the environment
 ```bash
-# Entrar a la carpeta del proyecto
+# Enter the project folder
 cd agente-cv-crew
 
-# Crear y activar el entorno virtual
+# Create and activate the virtual environment
 uv venv
-.venv\Scripts\activate  # En Windows (PowerShell)
-source .venv/bin/activate  # En Linux/macOS
+.venv\Scripts\activate  # On Windows (PowerShell)
+source .venv/bin/activate  # On Linux/macOS
 ```
 
-#### 2. Instalar dependencias
+### 2. Install dependencies
 ```bash
 uv pip install crewai litellm langchain-groq
 ```
 
-## 🚀 Uso y Configuración
-1. Abre el archivo src/app.py.
-2. Introduce tu API Key gratuita de Groq en la variable correspondiente:
-```Python
-CLAVE_GROQ = "gsk_tu_clave_aqui"
+---
+
+## 🚀 Usage and Configuration
+
+1. Open the `src/app.py` file.
+2. Insert your free Groq API Key in the corresponding variable:
+```python
+CLAVE_GROQ = "gsk_your_key_here"
 ```
-3. Ejecuta el script desde tu terminal:
+3. Run the script from your terminal:
 ```bash
 python src/app.py
 ```
 
-## 📂 Estructura del Código Principal (app.py)
-- **Sección 0 (Monkey Patch)**: Intercepta `litellm.completion` para eliminar parámetros de caché que causan `BadRequestError` en Groq.
-- **Sección 1 (LLM Setup)**: Inicializa la clase `LLM` apuntando a api.groq.com.
-- **Sección 2 (Agentes)**: Define los roles, metas y trasfondos (backstory) del Reclutador y el Redactor.
-- **Sección 3 (Inputs)**: Variables triples donde se almacena el CV original del usuario y la oferta de trabajo elegida.
-- **Sección 4 (Tareas)**: Define los entregables esperados (`expected_output`) de cada fase del flujo.
-- **Sección 5 (Orquestación)**: Instancia la `Crew` reuniendo a los agentes y las tareas de forma secuencial.
+---
+
+## 📂 Main Code Structure (app.py)
+
+* **Section 0 (Monkey Patch):** Intercepts `litellm.completion` to remove cache parameters that cause `BadRequestError` on Groq.
+* **Section 1 (LLM Setup):** Initializes the `LLM` class pointing to api.groq.com.
+* **Section 2 (Agents):** Defines the roles, goals, and backstories of the Recruiter and the Writer.
+* **Section 3 (Inputs):** Variables where the user's original CV and the chosen job description are stored.
+* **Section 4 (Tasks):** Defines the deliverables (`expected_output`) for each phase of the flow.
+* **Section 5 (Orchestration):** Instantiates the `Crew`, bringing together the agents and tasks sequentially.
