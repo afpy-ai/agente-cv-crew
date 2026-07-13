@@ -37,4 +37,29 @@ cd agente-cv-crew
 # Crear y activar el entorno virtual
 uv venv
 .venv\Scripts\activate  # En Windows (PowerShell)
-# source .venv/bin/activate  # En Linux/macOS
+source .venv/bin/activate  # En Linux/macOS
+```
+
+#### 2. Instalar dependencias
+```bash
+uv pip install crewai litellm langchain-groq
+```
+
+## 🚀 Uso y Configuración
+1. Abre el archivo src/app.py.
+2. Introduce tu API Key gratuita de Groq en la variable correspondiente:
+```Python
+CLAVE_GROQ = "gsk_tu_clave_aqui"
+```
+3. Ejecuta el script desde tu terminal:
+```bash
+python src/app.py
+```
+
+## 📂 Estructura del Código Principal (app.py)
+- **Sección 0 (Monkey Patch)**: Intercepta `litellm.completion` para eliminar parámetros de caché que causan `BadRequestError` en Groq.
+- **Sección 1 (LLM Setup)**: Inicializa la clase `LLM` apuntando a api.groq.com.
+- **Sección 2 (Agentes)**: Define los roles, metas y trasfondos (backstory) del Reclutador y el Redactor.
+- **Sección 3 (Inputs)**: Variables triples donde se almacena el CV original del usuario y la oferta de trabajo elegida.
+- **Sección 4 (Tareas)**: Define los entregables esperados (`expected_output`) de cada fase del flujo.
+- **Sección 5 (Orquestación)**: Instancia la `Crew` reuniendo a los agentes y las tareas de forma secuencial.
