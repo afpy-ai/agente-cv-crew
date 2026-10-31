@@ -17,7 +17,7 @@ def mi_completion_ultra_parcheada(*args, **kwargs):
                 msg.pop('cache_control', None)
                 msg.pop('cache_control_immutable', None)
     
-    # Limpiamos también de la raíz por si acaso
+    # Limpiamos también de la raíz
     if 'cache' in kwargs:
         del kwargs['cache']
         
